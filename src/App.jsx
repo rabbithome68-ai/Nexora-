@@ -32,12 +32,15 @@ export default function App() {
       dueDate,
       completed: false,
       createdAt: Date.now(),
+      subtasks: [],
     };
     setTasks([newTask, ...tasks]);
   };
 
   const toggleTask = (id) => {
-    setTasks(tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)));
+    setTasks(
+      tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t))
+    );
   };
 
   const deleteTask = (id) => {
@@ -55,8 +58,50 @@ export default function App() {
 
   const saveEdit = (id) => {
     if (!editTitle.trim()) return;
-    setTasks(tasks.map((t) => (t.id === id ? { ...t, title: editTitle.trim() } : t)));
+    setTasks(
+      tasks.map((t) => (t.id === id ? { ...t, title: editTitle.trim() } : t))
+    );
     setEditingId(null);
+  };
+
+  // Subtasks logic
+  const addSubtask = (taskId, subtaskTitle) => {
+    const newSubtask = {
+      id: crypto.randomUUID(),
+      title: subtaskTitle,
+      completed: false,
+    };
+    setTasks(
+      tasks.map((t) =>
+        t.id === taskId
+          ? { ...t, subtasks: [...(t.subtasks || []), newSubtask] }
+          : t
+      )
+    );
+  };
+
+  const toggleSubtask = (taskId, subtaskId) => {
+    setTasks(
+      tasks.map((t) => {
+        if (t.id !== taskId) return t;
+        const updated = (t.subtasks || []).map((s) =>
+          s.id === subtaskId ? { ...s, completed: !s.completed } : s
+        );
+        return { ...t, subtasks: updated };
+      })
+    );
+  };
+
+  const deleteSubtask = (taskId, subtaskId) => {
+    setTasks(
+      tasks.map((t) => {
+        if (t.id !== taskId) return t;
+        return {
+          ...t,
+          subtasks: (t.subtasks || []).filter((s) => s.id !== subtaskId),
+        };
+      })
+    );
   };
 
   const totalTasks = tasks.length;
@@ -67,10 +112,16 @@ export default function App() {
     return tasks
       .filter((task) => {
         const matchesStatus =
-          statusFilter === 'all' ? true : statusFilter === 'active' ? !task.completed : task.completed;
+          statusFilter === 'all'
+            ? true
+            : statusFilter === 'active'
+            ? !task.completed
+            : task.completed;
         const matchesCategory =
           categoryFilter === 'all' ? true : task.category === categoryFilter;
-        const matchesSearch = task.title.toLowerCase().includes(search.toLowerCase());
+        const matchesSearch = task.title
+          .toLowerCase()
+          .includes(search.toLowerCase());
 
         return matchesStatus && matchesCategory && matchesSearch;
       })
@@ -119,6 +170,9 @@ export default function App() {
           setEditTitle={setEditTitle}
           onStartEdit={startEditing}
           onSaveEdit={saveEdit}
+          onAddSubtask={addSubtask}
+          onToggleSubtask={toggleSubtask}
+          onDeleteSubtask={deleteSubtask}
         />
 
         {completedTasks > 0 && (

@@ -9,6 +9,9 @@ export default function TaskList({
   setEditTitle,
   onStartEdit,
   onSaveEdit,
+  onAddSubtask,
+  onToggleSubtask,
+  onDeleteSubtask,
 }) {
   if (tasks.length === 0) {
     return (
@@ -33,6 +36,9 @@ export default function TaskList({
           setEditTitle={setEditTitle}
           onStartEdit={onStartEdit}
           onSaveEdit={onSaveEdit}
+          onAddSubtask={onAddSubtask}
+          onToggleSubtask={onToggleSubtask}
+          onDeleteSubtask={onDeleteSubtask}
         />
       ))}
     </ul>
