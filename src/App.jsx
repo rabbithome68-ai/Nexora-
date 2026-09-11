@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import Header from './components/Header';
 import TaskForm from './components/TaskForm';
 import Toolbar from './components/Toolbar';
-import TaskItem from './components/TaskItem';
+import TaskList from './components/TaskList';
 import './App.css';
 
 export default function App() {
@@ -110,27 +110,16 @@ export default function App() {
           setSortBy={setSortBy}
         />
 
-        <ul className="task-list">
-          {filteredTasks.length === 0 ? (
-            <li className="empty-state">
-              <p>No tasks found in this view.</p>
-            </li>
-          ) : (
-            filteredTasks.map((task) => (
-              <TaskItem
-                key={task.id}
-                task={task}
-                onToggle={toggleTask}
-                onDelete={deleteTask}
-                isEditing={editingId === task.id}
-                editTitle={editTitle}
-                setEditTitle={setEditTitle}
-                onStartEdit={startEditing}
-                onSaveEdit={saveEdit}
-              />
-            ))
-          )}
-        </ul>
+        <TaskList
+          tasks={filteredTasks}
+          onToggle={toggleTask}
+          onDelete={deleteTask}
+          editingId={editingId}
+          editTitle={editTitle}
+          setEditTitle={setEditTitle}
+          onStartEdit={startEditing}
+          onSaveEdit={saveEdit}
+        />
 
         {completedTasks > 0 && (
           <div className="footer-actions">
