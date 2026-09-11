@@ -1,6 +1,14 @@
 import { useState, useEffect, useMemo } from 'react';
 import './App.css';
 
+const CATEGORIES = [
+  { id: 'general', label: 'General', color: '#94a3b8' },
+  { id: 'study', label: 'Study', color: '#38bdf8' },
+  { id: 'work', label: 'Work', color: '#818cf8' },
+  { id: 'gaming', label: 'Gaming', color: '#a855f7' },
+  { id: 'personal', label: 'Personal', color: '#ec4899' },
+];
+
 export default function App() {
   const [tasks, setTasks] = useState(() => {
     const saved = localStorage.getItem('nexora_tasks');
@@ -9,12 +17,14 @@ export default function App() {
 
   const [input, setInput] = useState('');
   const [priority, setPriority] = useState('medium');
+  const [category, setCategory] = useState('study');
   const [dueDate, setDueDate] = useState('');
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('all'); // 'all' | 'active' | 'completed'
-  const [sortBy, setSortBy] = useState('newest'); // 'newest' | 'priority' | 'dueDate'
-  
-  // Edit State
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'completed'
+  const [categoryFilter, setCategoryFilter] = useState('all'); // 'all' | category id
+  const [sortBy, setSortBy] = useState('newest');
+
+  // Inline editing state
   const [editingId, setEditingId] = useState(null);
   const [editTitle, setEditTitle] = useState('');
 
@@ -30,6 +40,7 @@ export default function App() {
       id: crypto.randomUUID(),
       title: input.trim(),
       priority,
+      category,
       dueDate: dueDate || null,
       completed: false,
       createdAt: Date.now(),
@@ -42,18 +53,16 @@ export default function App() {
 
   const toggleTask = (id) => {
     setTasks(
-      tasks.map((task) =>
-        task.id === id ? { ...task, completed: !task.completed } : task
-      )
+      tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t))
     );
   };
 
   const deleteTask = (id) => {
-    setTasks(tasks.filter((task) => task.id !== id));
+    setTasks(tasks.filter((t) => t.id !== id));
   };
 
   const clearCompleted = () => {
-    setTasks(tasks.filter((task) => !task.completed));
+    setTasks(tasks.filter((t) => !t.completed));
   };
 
   const startEditing = (task) => {
@@ -64,9 +73,7 @@ export default function App() {
   const saveEdit = (id) => {
     if (!editTitle.trim()) return;
     setTasks(
-      tasks.map((task) =>
-        task.id === id ? { ...task, title: editTitle.trim() } : task
-      )
+      tasks.map((t) => (t.id === id ? { ...t, title: editTitle.trim() } : t))
     );
     setEditingId(null);
   };
@@ -76,20 +83,25 @@ export default function App() {
   const completedTasks = tasks.filter((t) => t.completed).length;
   const progressPercent = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
-  // Search, Filter & Sort Pipeline
+  // Filter & Search pipeline
   const filteredTasks = useMemo(() => {
     return tasks
       .filter((task) => {
-        const matchesFilter =
-          filter === 'all'
+        const matchesStatus =
+          statusFilter === 'all'
             ? true
-            : filter === 'active'
+            : statusFilter === 'active'
             ? !task.completed
             : task.completed;
+
+        const matchesCategory =
+          categoryFilter === 'all' ? true : task.category === categoryFilter;
+
         const matchesSearch = task.title
           .toLowerCase()
           .includes(search.toLowerCase());
-        return matchesFilter && matchesSearch;
+
+        return matchesStatus && matchesCategory && matchesSearch;
       })
       .sort((a, b) => {
         if (sortBy === 'priority') {
@@ -101,9 +113,9 @@ export default function App() {
           if (!b.dueDate) return -1;
           return new Date(a.dueDate) - new Date(b.dueDate);
         }
-        return b.createdAt - a.createdAt; // Default: newest
+        return b.createdAt - a.createdAt;
       });
-  }, [tasks, filter, search, sortBy]);
+  }, [tasks, statusFilter, categoryFilter, search, sortBy]);
 
   const isOverdue = (dateStr, completed) => {
     if (!dateStr || completed) return false;
@@ -111,10 +123,14 @@ export default function App() {
     return dateStr < today;
   };
 
+  const getCategoryDetails = (catId) => {
+    return CATEGORIES.find((c) => c.id === catId) || CATEGORIES[0];
+  };
+
   return (
     <div className="nexora-wrapper">
       <div className="app-card">
-        {/* Header with Stats */}
+        {/* Header */}
         <header className="brand-header">
           <div className="brand-title">
             <h1>Nexora</h1>
@@ -124,7 +140,7 @@ export default function App() {
 
           <div className="progress-card">
             <div className="progress-info">
-              <span>Sprint Progress</span>
+              <span>Overall Completion</span>
               <strong>{progressPercent}% ({completedTasks}/{totalTasks})</strong>
             </div>
             <div className="progress-bar-bg">
@@ -136,19 +152,32 @@ export default function App() {
           </div>
         </header>
 
-        {/* Input Form */}
+        {/* Task Form */}
         <form onSubmit={addTask} className="task-form">
-          <div className="input-row">
-            <input
-              type="text"
-              placeholder="What needs execution today?"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              className="main-input"
-            />
-          </div>
+          <input
+            type="text"
+            placeholder="Add a new target or task..."
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            className="main-input"
+          />
 
           <div className="form-controls">
+            <div className="control-field">
+              <label>Category</label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="custom-select"
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="control-field">
               <label>Priority</label>
               <select
@@ -156,9 +185,9 @@ export default function App() {
                 onChange={(e) => setPriority(e.target.value)}
                 className="custom-select"
               >
-                <option value="high">High Priority</option>
-                <option value="medium">Medium Priority</option>
-                <option value="low">Low Priority</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
               </select>
             </div>
 
@@ -173,28 +202,50 @@ export default function App() {
             </div>
 
             <button type="submit" className="add-task-btn">
-              + Add Task
+              + Add
             </button>
           </div>
         </form>
 
-        {/* Search, Filter & Sort Toolbar */}
+        {/* Toolbar: Search, Status Tabs & Category Chips */}
         <div className="toolbar">
           <input
             type="text"
-            placeholder="Search tasks..."
+            placeholder="Search targets..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="search-input"
           />
+
+          <div className="category-chips">
+            <button
+              onClick={() => setCategoryFilter('all')}
+              className={`chip-btn ${categoryFilter === 'all' ? 'active' : ''}`}
+            >
+              All Categories
+            </button>
+            {CATEGORIES.map((c) => (
+              <button
+                key={c.id}
+                onClick={() => setCategoryFilter(c.id)}
+                className={`chip-btn ${categoryFilter === c.id ? 'active' : ''}`}
+                style={{
+                  borderColor: categoryFilter === c.id ? c.color : 'transparent',
+                  color: categoryFilter === c.id ? c.color : '#94a3b8',
+                }}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
 
           <div className="toolbar-actions">
             <div className="filter-tabs">
               {['all', 'active', 'completed'].map((f) => (
                 <button
                   key={f}
-                  onClick={() => setFilter(f)}
-                  className={`tab-btn ${filter === f ? 'active' : ''}`}
+                  onClick={() => setStatusFilter(f)}
+                  className={`tab-btn ${statusFilter === f ? 'active' : ''}`}
                 >
                   {f}
                 </button>
@@ -213,94 +264,106 @@ export default function App() {
           </div>
         </div>
 
-        {/* Task List */}
+        {/* Tasks List */}
         <ul className="task-list">
           {filteredTasks.length === 0 ? (
             <li className="empty-state">
-              <div className="empty-icon">✓</div>
-              <p>No tasks found. Time to focus or create a new target.</p>
+              <p>No tasks found in this view.</p>
             </li>
           ) : (
-            filteredTasks.map((task) => (
-              <li
-                key={task.id}
-                className={`task-row ${task.completed ? 'is-completed' : ''} ${
-                  isOverdue(task.dueDate, task.completed) ? 'is-overdue' : ''
-                }`}
-              >
-                <div className="row-left">
-                  <input
-                    type="checkbox"
-                    checked={task.completed}
-                    onChange={() => toggleTask(task.id)}
-                    className="custom-checkbox"
-                  />
-
-                  {editingId === task.id ? (
+            filteredTasks.map((task) => {
+              const cat = getCategoryDetails(task.category);
+              return (
+                <li
+                  key={task.id}
+                  className={`task-row ${task.completed ? 'is-completed' : ''} ${
+                    isOverdue(task.dueDate, task.completed) ? 'is-overdue' : ''
+                  }`}
+                >
+                  <div className="row-left">
                     <input
-                      type="text"
-                      value={editTitle}
-                      onChange={(e) => setEditTitle(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && saveEdit(task.id)}
-                      className="edit-input"
-                      autoFocus
+                      type="checkbox"
+                      checked={task.completed}
+                      onChange={() => toggleTask(task.id)}
+                      className="custom-checkbox"
                     />
-                  ) : (
-                    <div className="task-content">
-                      <span className="task-title">{task.title}</span>
-                      <div className="task-meta">
-                        <span className={`priority-tag ${task.priority}`}>
-                          {task.priority}
-                        </span>
-                        {task.dueDate && (
-                          <span
-                            className={`due-tag ${
-                              isOverdue(task.dueDate, task.completed)
-                                ? 'overdue'
-                                : ''
-                            }`}
-                          >
-                            📅 {task.dueDate}
-                            {isOverdue(task.dueDate, task.completed) &&
-                              ' (Overdue)'}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
 
-                <div className="row-actions">
-                  {editingId === task.id ? (
+                    {editingId === task.id ? (
+                      <input
+                        type="text"
+                        value={editTitle}
+                        onChange={(e) => setEditTitle(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && saveEdit(task.id)}
+                        className="edit-input"
+                        autoFocus
+                      />
+                    ) : (
+                      <div className="task-content">
+                        <span className="task-title">{task.title}</span>
+                        <div className="task-meta">
+                          <span
+                            className="category-badge"
+                            style={{
+                              backgroundColor: `${cat.color}20`,
+                              color: cat.color,
+                              border: `1px solid ${cat.color}40`,
+                            }}
+                          >
+                            {cat.label}
+                          </span>
+                          <span className={`priority-tag ${task.priority}`}>
+                            {task.priority}
+                          </span>
+                          {task.dueDate && (
+                            <span
+                              className={`due-tag ${
+                                isOverdue(task.dueDate, task.completed)
+                                  ? 'overdue'
+                                  : ''
+                              }`}
+                            >
+                              📅 {task.dueDate}
+                              {isOverdue(task.dueDate, task.completed) &&
+                                ' (Overdue)'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="row-actions">
+                    {editingId === task.id ? (
+                      <button
+                        onClick={() => saveEdit(task.id)}
+                        className="action-btn save-btn"
+                      >
+                        Save
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => startEditing(task)}
+                        className="action-btn"
+                        title="Edit task"
+                      >
+                        ✎
+                      </button>
+                    )}
                     <button
-                      onClick={() => saveEdit(task.id)}
-                      className="action-btn save-btn"
+                      onClick={() => deleteTask(task.id)}
+                      className="action-btn delete-btn"
+                      title="Delete task"
                     >
-                      Save
+                      🗑
                     </button>
-                  ) : (
-                    <button
-                      onClick={() => startEditing(task)}
-                      className="action-btn edit-btn"
-                      title="Edit task"
-                    >
-                      ✎
-                    </button>
-                  )}
-                  <button
-                    onClick={() => deleteTask(task.id)}
-                    className="action-btn delete-btn"
-                    title="Delete task"
-                  >
-                    🗑
-                  </button>
-                </div>
-              </li>
-            ))
+                  </div>
+                </li>
+              );
+            })
           )}
         </ul>
 
-        {/* Footer actions */}
+        {/* Clear Completed Action */}
         {completedTasks > 0 && (
           <div className="footer-actions">
             <button onClick={clearCompleted} className="clear-btn">
