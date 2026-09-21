@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { CATEGORIES } from '../constants/categories';
 
 export default function TaskForm({ onAddTask }) {
@@ -25,8 +26,9 @@ export default function TaskForm({ onAddTask }) {
   return (
     <form onSubmit={handleSubmit} className="task-form">
       <input
+        id="task-input"
         type="text"
-        placeholder="Add a new target or task..."
+        placeholder="Add a new target... (Press 'N' to focus)"
         value={input}
         onChange={(e) => setInput(e.target.value)}
         className="main-input"
@@ -72,7 +74,7 @@ export default function TaskForm({ onAddTask }) {
         </div>
 
         <button type="submit" className="add-task-btn">
-          + Add
+          <Plus size={16} /> Add
         </button>
       </div>
     </form>

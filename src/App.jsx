@@ -1,14 +1,59 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import confetti from 'canvas-confetti';
 import Header from './components/Header';
 import TaskForm from './components/TaskForm';
 import Toolbar from './components/Toolbar';
 import TaskList from './components/TaskList';
+import CommandPalette from './components/CommandPalette';
+import Sidebar from './components/Sidebar';
+import AnalyticsView from './components/AnalyticsView';
+import SettingsModal from './components/SettingsModal';
 import './App.css';
+
+const playTone = (frequency = 580, type = 'sine', enabled = true) => {
+  if (!enabled) return;
+  try {
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.18);
+  } catch {}
+};
+
+const getTodayString = () => new Date().toISOString().split('T')[0];
+const getYesterdayString = () => {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return d.toISOString().split('T')[0];
+};
 
 export default function App() {
   const [tasks, setTasks] = useState(() => {
     const saved = localStorage.getItem('nexora_tasks');
     return saved ? JSON.parse(saved) : [];
+  });
+
+  const [activeTab, setActiveTab] = useState('tasks');
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const [soundEnabled, setSoundEnabled] = useState(() => {
+    const saved = localStorage.getItem('nexora_sound');
+    return saved !== null ? JSON.parse(saved) : true;
+  });
+
+  const [streakData, setStreakData] = useState(() => {
+    const saved = localStorage.getItem('nexora_streak');
+    return saved ? JSON.parse(saved) : { currentStreak: 0, lastActiveDate: null };
   });
 
   const [search, setSearch] = useState('');
@@ -19,11 +64,79 @@ export default function App() {
   const [editingId, setEditingId] = useState(null);
   const [editTitle, setEditTitle] = useState('');
 
+  const prevProgressRef = useRef(0);
+
   useEffect(() => {
     localStorage.setItem('nexora_tasks', JSON.stringify(tasks));
   }, [tasks]);
 
+  useEffect(() => {
+    localStorage.setItem('nexora_sound', JSON.stringify(soundEnabled));
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    localStorage.setItem('nexora_streak', JSON.stringify(streakData));
+  }, [streakData]);
+
+  useEffect(() => {
+    const today = getTodayString();
+    const yesterday = getYesterdayString();
+    if (streakData.lastActiveDate && streakData.lastActiveDate !== today && streakData.lastActiveDate !== yesterday) {
+      setStreakData({ currentStreak: 0, lastActiveDate: null });
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      const activeTag = document.activeElement?.tagName;
+      const isInputActive = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+
+      if (e.ctrlKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+      if (!isInputActive && e.key === '/' && !paletteOpen) {
+        e.preventDefault();
+        document.getElementById('search-input')?.focus();
+      }
+      if (!isInputActive && (e.key === 'n' || e.key === 'N') && !paletteOpen) {
+        e.preventDefault();
+        document.getElementById('task-input')?.focus();
+      }
+      if (e.key === 'Escape') {
+        setPaletteOpen(false);
+        setSettingsOpen(false);
+        setEditingId(null);
+        if (search) setSearch('');
+        document.activeElement?.blur();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [search, paletteOpen]);
+
+  const recordDailyActivity = () => {
+    const today = getTodayString();
+    const yesterday = getYesterdayString();
+
+    if (streakData.lastActiveDate === today) return;
+
+    if (streakData.lastActiveDate === yesterday) {
+      setStreakData({
+        currentStreak: streakData.currentStreak + 1,
+        lastActiveDate: today,
+      });
+    } else {
+      setStreakData({
+        currentStreak: 1,
+        lastActiveDate: today,
+      });
+    }
+  };
+
   const addTask = ({ title, priority, category, dueDate }) => {
+    playTone(640, 'triangle', soundEnabled);
     const newTask = {
       id: crypto.randomUUID(),
       title,
@@ -38,17 +151,35 @@ export default function App() {
   };
 
   const toggleTask = (id) => {
-    setTasks(
-      tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t))
+    playTone(820, 'sine', soundEnabled);
+    setTasks((prev) =>
+      prev.map((t) => {
+        if (t.id === id) {
+          const nextComp = !t.completed;
+          if (nextComp) recordDailyActivity();
+          return { ...t, completed: nextComp };
+        }
+        return t;
+      })
     );
   };
 
   const deleteTask = (id) => {
+    playTone(320, 'square', soundEnabled);
     setTasks(tasks.filter((t) => t.id !== id));
   };
 
   const clearCompleted = () => {
     setTasks(tasks.filter((t) => !t.completed));
+  };
+
+  const handleResetAll = () => {
+    if (window.confirm("Are you sure you want to erase all tasks and streaks?")) {
+      localStorage.clear();
+      setTasks([]);
+      setStreakData({ currentStreak: 0, lastActiveDate: null });
+      setSettingsOpen(false);
+    }
   };
 
   const startEditing = (task) => {
@@ -58,14 +189,12 @@ export default function App() {
 
   const saveEdit = (id) => {
     if (!editTitle.trim()) return;
-    setTasks(
-      tasks.map((t) => (t.id === id ? { ...t, title: editTitle.trim() } : t))
-    );
+    setTasks(tasks.map((t) => (t.id === id ? { ...t, title: editTitle.trim() } : t)));
     setEditingId(null);
   };
 
-  // Subtasks logic
   const addSubtask = (taskId, subtaskTitle) => {
+    playTone(500, 'sine', soundEnabled);
     const newSubtask = {
       id: crypto.randomUUID(),
       title: subtaskTitle,
@@ -73,20 +202,24 @@ export default function App() {
     };
     setTasks(
       tasks.map((t) =>
-        t.id === taskId
-          ? { ...t, subtasks: [...(t.subtasks || []), newSubtask] }
-          : t
+        t.id === taskId ? { ...t, subtasks: [...(t.subtasks || []), newSubtask] } : t
       )
     );
   };
 
   const toggleSubtask = (taskId, subtaskId) => {
+    playTone(760, 'sine', soundEnabled);
     setTasks(
       tasks.map((t) => {
         if (t.id !== taskId) return t;
-        const updated = (t.subtasks || []).map((s) =>
-          s.id === subtaskId ? { ...s, completed: !s.completed } : s
-        );
+        const updated = (t.subtasks || []).map((s) => {
+          if (s.id === subtaskId) {
+            const nextComp = !s.completed;
+            if (nextComp) recordDailyActivity();
+            return { ...s, completed: nextComp };
+          }
+          return s;
+        });
         return { ...t, subtasks: updated };
       })
     );
@@ -108,21 +241,26 @@ export default function App() {
   const completedTasks = tasks.filter((t) => t.completed).length;
   const progressPercent = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
+  useEffect(() => {
+    if (progressPercent === 100 && totalTasks > 0 && prevProgressRef.current !== 100) {
+      confetti({
+        particleCount: 80,
+        spread: 70,
+        origin: { y: 0.6 },
+        colors: ['#38bdf8', '#818cf8', '#a855f7', '#34d399'],
+      });
+      playTone(950, 'triangle', soundEnabled);
+    }
+    prevProgressRef.current = progressPercent;
+  }, [progressPercent, totalTasks, soundEnabled]);
+
   const filteredTasks = useMemo(() => {
     return tasks
       .filter((task) => {
         const matchesStatus =
-          statusFilter === 'all'
-            ? true
-            : statusFilter === 'active'
-            ? !task.completed
-            : task.completed;
-        const matchesCategory =
-          categoryFilter === 'all' ? true : task.category === categoryFilter;
-        const matchesSearch = task.title
-          .toLowerCase()
-          .includes(search.toLowerCase());
-
+          statusFilter === 'all' ? true : statusFilter === 'active' ? !task.completed : task.completed;
+        const matchesCategory = categoryFilter === 'all' ? true : task.category === categoryFilter;
+        const matchesSearch = task.title.toLowerCase().includes(search.toLowerCase());
         return matchesStatus && matchesCategory && matchesSearch;
       })
       .sort((a, b) => {
@@ -139,50 +277,97 @@ export default function App() {
       });
   }, [tasks, statusFilter, categoryFilter, search, sortBy]);
 
+  const streakActiveToday = streakData.lastActiveDate === getTodayString();
+
   return (
     <div className="nexora-wrapper">
-      <div className="app-card">
-        <Header
-          totalTasks={totalTasks}
-          completedTasks={completedTasks}
-          progressPercent={progressPercent}
+      <div className="nexora-layout">
+        <Sidebar
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenProfile={() => alert("Cadence Pro Pilot: Active Plan")}
         />
 
-        <TaskForm onAddTask={addTask} />
+        <main className="app-card">
+          <Header
+            totalTasks={totalTasks}
+            completedTasks={completedTasks}
+            progressPercent={progressPercent}
+            streak={streakData.currentStreak}
+            streakActiveToday={streakActiveToday}
+            tasks={tasks}
+            soundEnabled={soundEnabled}
+            onToggleSound={() => setSoundEnabled((prev) => !prev)}
+          />
 
-        <Toolbar
-          search={search}
-          setSearch={setSearch}
-          categoryFilter={categoryFilter}
-          setCategoryFilter={setCategoryFilter}
-          statusFilter={statusFilter}
-          setStatusFilter={setStatusFilter}
-          sortBy={sortBy}
-          setSortBy={setSortBy}
-        />
+          {activeTab === 'tasks' ? (
+            <>
+              <TaskForm onAddTask={addTask} />
 
-        <TaskList
-          tasks={filteredTasks}
-          onToggle={toggleTask}
-          onDelete={deleteTask}
-          editingId={editingId}
-          editTitle={editTitle}
-          setEditTitle={setEditTitle}
-          onStartEdit={startEditing}
-          onSaveEdit={saveEdit}
-          onAddSubtask={addSubtask}
-          onToggleSubtask={toggleSubtask}
-          onDeleteSubtask={deleteSubtask}
-        />
+              <Toolbar
+                search={search}
+                setSearch={setSearch}
+                categoryFilter={categoryFilter}
+                setCategoryFilter={setCategoryFilter}
+                statusFilter={statusFilter}
+                setStatusFilter={setStatusFilter}
+                sortBy={sortBy}
+                setSortBy={setSortBy}
+              />
 
-        {completedTasks > 0 && (
-          <div className="footer-actions">
-            <button onClick={clearCompleted} className="clear-btn">
-              Clear Completed ({completedTasks})
-            </button>
-          </div>
-        )}
+              <TaskList
+                tasks={filteredTasks}
+                onToggle={toggleTask}
+                onDelete={deleteTask}
+                editingId={editingId}
+                editTitle={editTitle}
+                setEditTitle={setEditTitle}
+                onStartEdit={startEditing}
+                onSaveEdit={saveEdit}
+                onAddSubtask={addSubtask}
+                onToggleSubtask={toggleSubtask}
+                onDeleteSubtask={deleteSubtask}
+              />
+
+              <footer className="footer-bar">
+                <div className="shortcuts-legend">
+                  <span><kbd>Ctrl</kbd>+<kbd>K</kbd> Palette</span>
+                  <span><kbd>N</kbd> New</span>
+                  <span><kbd>Esc</kbd> Exit</span>
+                </div>
+
+                {completedTasks > 0 && (
+                  <button onClick={clearCompleted} className="clear-btn">
+                    Clear Completed ({completedTasks})
+                  </button>
+                )}
+              </footer>
+            </>
+          ) : (
+            <AnalyticsView tasks={tasks} streak={streakData.currentStreak} />
+          )}
+        </main>
       </div>
+
+      <CommandPalette
+        isOpen={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        search={search}
+        setSearch={setSearch}
+        filteredTasks={filteredTasks}
+        onToggleTask={toggleTask}
+        onSelectCategory={(catId) => setCategoryFilter(catId)}
+      />
+
+      <SettingsModal
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        tasks={tasks}
+        soundEnabled={soundEnabled}
+        onToggleSound={() => setSoundEnabled((prev) => !prev)}
+        onResetAll={handleResetAll}
+      />
     </div>
   );
 }

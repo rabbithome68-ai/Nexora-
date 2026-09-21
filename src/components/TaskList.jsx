@@ -1,3 +1,4 @@
+import { Layers, Sparkles } from 'lucide-react';
 import TaskItem from './TaskItem';
 
 export default function TaskList({
@@ -15,11 +16,19 @@ export default function TaskList({
 }) {
   if (tasks.length === 0) {
     return (
-      <ul className="task-list">
-        <li className="empty-state">
-          <p>No tasks found in this view.</p>
-        </li>
-      </ul>
+      <div className="empty-state-card">
+        <div className="empty-icon-halo">
+          <Layers size={28} className="empty-icon" />
+        </div>
+        <h3>Zero targets in queue</h3>
+        <p>Your sprint backlog is clear. Focus on execution or initialize a new sprint target.</p>
+        <button
+          onClick={() => document.getElementById('task-input')?.focus()}
+          className="empty-create-btn"
+        >
+          <Sparkles size={14} /> Create New Target <kbd>N</kbd>
+        </button>
+      </div>
     );
   }
 
