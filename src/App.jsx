@@ -6,7 +6,9 @@ import Toolbar from './components/Toolbar';
 import TaskList from './components/TaskList';
 import CommandPalette from './components/CommandPalette';
 import Sidebar from './components/Sidebar';
+import KanbanView from './components/KanbanView';
 import AnalyticsView from './components/AnalyticsView';
+import MilestonesView from './components/MilestonesView';
 import SettingsModal from './components/SettingsModal';
 import './App.css';
 
@@ -38,8 +40,22 @@ const getYesterdayString = () => {
 
 export default function App() {
   const [tasks, setTasks] = useState(() => {
-    const saved = localStorage.getItem('nexora_tasks');
+    const saved = localStorage.getItem('targetengine_tasks') || localStorage.getItem('nexora_tasks');
     return saved ? JSON.parse(saved) : [];
+  });
+
+  const [milestones, setMilestones] = useState(() => {
+    const saved = localStorage.getItem('targetengine_milestones');
+    return saved ? JSON.parse(saved) : [
+      {
+        id: 'm-1',
+        title: 'Core Platform Launch',
+        owner: 'Lead Engineer',
+        startDate: '2026-09-01',
+        endDate: '2026-10-01',
+        completed: false,
+      }
+    ];
   });
 
   const [activeTab, setActiveTab] = useState('tasks');
@@ -47,12 +63,12 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const [soundEnabled, setSoundEnabled] = useState(() => {
-    const saved = localStorage.getItem('nexora_sound');
+    const saved = localStorage.getItem('targetengine_sound') || localStorage.getItem('nexora_sound');
     return saved !== null ? JSON.parse(saved) : true;
   });
 
   const [streakData, setStreakData] = useState(() => {
-    const saved = localStorage.getItem('nexora_streak');
+    const saved = localStorage.getItem('targetengine_streak') || localStorage.getItem('nexora_streak');
     return saved ? JSON.parse(saved) : { currentStreak: 0, lastActiveDate: null };
   });
 
@@ -67,15 +83,19 @@ export default function App() {
   const prevProgressRef = useRef(0);
 
   useEffect(() => {
-    localStorage.setItem('nexora_tasks', JSON.stringify(tasks));
+    localStorage.setItem('targetengine_tasks', JSON.stringify(tasks));
   }, [tasks]);
 
   useEffect(() => {
-    localStorage.setItem('nexora_sound', JSON.stringify(soundEnabled));
+    localStorage.setItem('targetengine_milestones', JSON.stringify(milestones));
+  }, [milestones]);
+
+  useEffect(() => {
+    localStorage.setItem('targetengine_sound', JSON.stringify(soundEnabled));
   }, [soundEnabled]);
 
   useEffect(() => {
-    localStorage.setItem('nexora_streak', JSON.stringify(streakData));
+    localStorage.setItem('targetengine_streak', JSON.stringify(streakData));
   }, [streakData]);
 
   useEffect(() => {
@@ -143,6 +163,7 @@ export default function App() {
       priority,
       category,
       dueDate,
+      status: 'todo',
       completed: false,
       createdAt: Date.now(),
       subtasks: [],
@@ -157,10 +178,32 @@ export default function App() {
         if (t.id === id) {
           const nextComp = !t.completed;
           if (nextComp) recordDailyActivity();
-          return { ...t, completed: nextComp };
+          return {
+            ...t,
+            completed: nextComp,
+            status: nextComp ? 'done' : 'todo',
+          };
         }
         return t;
       })
+    );
+  };
+
+  const updateTaskStatus = (id, newStatus) => {
+    playTone(720, 'sine', soundEnabled);
+    const isCompleted = newStatus === 'done';
+    if (isCompleted) recordDailyActivity();
+
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === id
+          ? {
+              ...t,
+              status: newStatus,
+              completed: isCompleted,
+            }
+          : t
+      )
     );
   };
 
@@ -173,10 +216,23 @@ export default function App() {
     setTasks(tasks.filter((t) => !t.completed));
   };
 
+  const addMilestone = (newMilestone) => {
+    playTone(600, 'triangle', soundEnabled);
+    setMilestones([...milestones, { ...newMilestone, id: crypto.randomUUID(), completed: false }]);
+  };
+
+  const toggleMilestone = (id) => {
+    playTone(700, 'sine', soundEnabled);
+    setMilestones(
+      milestones.map((m) => (m.id === id ? { ...m, completed: !m.completed } : m))
+    );
+  };
+
   const handleResetAll = () => {
-    if (window.confirm("Are you sure you want to erase all tasks and streaks?")) {
+    if (window.confirm("Are you sure you want to erase all tasks, milestones, and streak data?")) {
       localStorage.clear();
       setTasks([]);
+      setMilestones([]);
       setStreakData({ currentStreak: 0, lastActiveDate: null });
       setSettingsOpen(false);
     }
@@ -289,64 +345,83 @@ export default function App() {
           onOpenProfile={() => alert("Cadence Pro Pilot: Active Plan")}
         />
 
-        <main className="app-card">
-          <Header
-            totalTasks={totalTasks}
-            completedTasks={completedTasks}
-            progressPercent={progressPercent}
-            streak={streakData.currentStreak}
-            streakActiveToday={streakActiveToday}
-            tasks={tasks}
-            soundEnabled={soundEnabled}
-            onToggleSound={() => setSoundEnabled((prev) => !prev)}
-          />
+        <main className="app-workspace">
+          <div className="workspace-content-area">
 
-          {activeTab === 'tasks' ? (
-            <>
-              <TaskForm onAddTask={addTask} />
 
-              <Toolbar
-                search={search}
-                setSearch={setSearch}
-                categoryFilter={categoryFilter}
-                setCategoryFilter={setCategoryFilter}
-                statusFilter={statusFilter}
-                setStatusFilter={setStatusFilter}
-                sortBy={sortBy}
-                setSortBy={setSortBy}
+            <Header
+              totalTasks={totalTasks}
+              completedTasks={completedTasks}
+              progressPercent={progressPercent}
+              streak={streakData.currentStreak}
+              streakActiveToday={streakActiveToday}
+              tasks={tasks}
+              soundEnabled={soundEnabled}
+              onToggleSound={() => setSoundEnabled((prev) => !prev)}
+            />
+
+        {activeTab === 'tasks' && (
+              <>
+                <TaskForm onAddTask={addTask} />
+                <Toolbar
+                  search={search}
+                  setSearch={setSearch}
+                  categoryFilter={categoryFilter}
+                  setCategoryFilter={setCategoryFilter}
+                  statusFilter={statusFilter}
+                  setStatusFilter={setStatusFilter}
+                  sortBy={sortBy}
+                  setSortBy={setSortBy}
+                />
+                <TaskList
+                  tasks={filteredTasks}
+                  onToggle={toggleTask}
+                  onDelete={deleteTask}
+                  editingId={editingId}
+                  editTitle={editTitle}
+                  setEditTitle={setEditTitle}
+                  onStartEdit={startEditing}
+                  onSaveEdit={saveEdit}
+                  onAddSubtask={addSubtask}
+                  onToggleSubtask={toggleSubtask}
+                  onDeleteSubtask={deleteSubtask}
+                />
+                
+                <footer className="footer-bar">
+                  <div className="shortcuts-legend">
+                    <span><kbd>Ctrl</kbd>+<kbd>K</kbd> Palette</span>
+                    <span><kbd>N</kbd> New</span>
+                    <span><kbd>Esc</kbd> Exit</span>
+                  </div>
+
+                  {completedTasks > 0 && (
+                    <button onClick={clearCompleted} className="clear-btn">
+                      Clear Completed ({completedTasks})
+                    </button>
+                  )}
+                </footer>
+              </>
+            )}
+            
+            {activeTab === 'kanban' && (
+              <KanbanView
+                tasks={tasks}
+                onUpdateTaskStatus={updateTaskStatus}
+                onToggleTask={toggleTask}
               />
-
-              <TaskList
-                tasks={filteredTasks}
-                onToggle={toggleTask}
-                onDelete={deleteTask}
-                editingId={editingId}
-                editTitle={editTitle}
-                setEditTitle={setEditTitle}
-                onStartEdit={startEditing}
-                onSaveEdit={saveEdit}
-                onAddSubtask={addSubtask}
-                onToggleSubtask={toggleSubtask}
-                onDeleteSubtask={deleteSubtask}
+            )}
+            {activeTab === 'milestones' && (
+              <MilestonesView
+                milestones={milestones}
+                onAddMilestone={addMilestone}
+                onToggleMilestone={toggleMilestone}
+                tasks={tasks}
               />
-
-              <footer className="footer-bar">
-                <div className="shortcuts-legend">
-                  <span><kbd>Ctrl</kbd>+<kbd>K</kbd> Palette</span>
-                  <span><kbd>N</kbd> New</span>
-                  <span><kbd>Esc</kbd> Exit</span>
-                </div>
-
-                {completedTasks > 0 && (
-                  <button onClick={clearCompleted} className="clear-btn">
-                    Clear Completed ({completedTasks})
-                  </button>
-                )}
-              </footer>
-            </>
-          ) : (
-            <AnalyticsView tasks={tasks} streak={streakData.currentStreak} />
-          )}
+            )}
+            {activeTab === 'analytics' && (
+              <AnalyticsView tasks={tasks} streak={streakData.currentStreak} />
+            )}
+          </div>
         </main>
       </div>
 
@@ -359,7 +434,6 @@ export default function App() {
         onToggleTask={toggleTask}
         onSelectCategory={(catId) => setCategoryFilter(catId)}
       />
-
       <SettingsModal
         isOpen={settingsOpen}
         onClose={() => setSettingsOpen(false)}

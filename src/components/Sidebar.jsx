@@ -1,49 +1,75 @@
-import { CheckSquare, BarChart2, User, Settings, Sparkles, MessageSquare } from 'lucide-react';
+import { CheckSquare, Columns, Flag, BarChart2, User, Settings, MessageSquare, Sparkles, LayoutDashboard } from 'lucide-react';
 
 export default function Sidebar({ activeTab, setActiveTab, onOpenSettings, onOpenProfile }) {
   return (
-    <aside className="sidebar-dock">
-      <div className="dock-top">
+    <aside className="sidebar-expanded">
+      <div className="sidebar-brand">
+        <div className="logo-box">
+          <Sparkles size={20} className="logo-icon" />
+        </div>
+        <h2>TargetEngine</h2>
+      </div>
+
+      <div className="sidebar-menu-group">
+        <span className="sidebar-label">WORKSPACE</span>
+        
         <button 
-          className={`dock-btn ${activeTab === 'tasks' ? 'active' : ''}`}
+          className={`sidebar-btn ${activeTab === 'analytics' ? 'active' : ''}`}
+          onClick={() => setActiveTab('analytics')}
+        >
+          <LayoutDashboard size={18} />
+          <span>Dashboard</span>
+        </button>
+
+        <button 
+          className={`sidebar-btn ${activeTab === 'tasks' ? 'active' : ''}`}
           onClick={() => setActiveTab('tasks')}
-          title="Targets Backlog"
         >
           <CheckSquare size={18} />
+          <span>Active Targets</span>
         </button>
 
         <button 
-          className={`dock-btn ${activeTab === 'analytics' ? 'active' : ''}`}
-          onClick={() => setActiveTab('analytics')}
-          title="Sprint Analytics"
+          className={`sidebar-btn ${activeTab === 'kanban' ? 'active' : ''}`}
+          onClick={() => setActiveTab('kanban')}
         >
-          <BarChart2 size={18} />
+          <Columns size={18} />
+          <span>Pipeline Board</span>
         </button>
 
         <button 
-          className={`dock-btn ${activeTab === 'profile' ? 'active' : ''}`}
-          onClick={onOpenProfile}
-          title="Cadence Profile"
+          className={`sidebar-btn ${activeTab === 'milestones' ? 'active' : ''}`}
+          onClick={() => setActiveTab('milestones')}
         >
-          <User size={18} />
+          <Flag size={18} />
+          <span>Milestones</span>
         </button>
       </div>
 
-      <div className="dock-bottom">
-        <button 
-          className="dock-btn" 
-          title="Send Feedback"
-          onClick={() => alert("Feedback logged: Nexora Client is operating in optimal performance mode.")}
-        >
-          <MessageSquare size={16} />
-        </button>
-        <button 
-          className="dock-btn" 
-          title="System Settings"
-          onClick={onOpenSettings}
-        >
-          <Settings size={18} />
-        </button>
+      <div className="sidebar-bottom">
+        <div className="sidebar-menu-group">
+          <span className="sidebar-label">SYSTEM</span>
+          
+          <button className="sidebar-btn" onClick={onOpenSettings}>
+            <Settings size={18} />
+            <span>Preferences</span>
+          </button>
+          
+          <button className="sidebar-btn" onClick={() => alert("Telemetry running optimal.")}>
+            <MessageSquare size={18} />
+            <span>Feedback</span>
+          </button>
+        </div>
+
+        <div className="user-profile-card" onClick={onOpenProfile}>
+          <div className="avatar">
+            <User size={16} />
+          </div>
+          <div className="user-info">
+            <strong>Cadence Pilot</strong>
+            <span>Pro Plan Active</span>
+          </div>
+        </div>
       </div>
     </aside>
   );

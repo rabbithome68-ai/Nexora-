@@ -24,7 +24,7 @@ export default function SettingsModal({
         <div className="palette-header">
           <div className="modal-title-wrap">
             <Shield size={18} className="palette-search-icon" />
-            <h3>Nexora Engine Preferences</h3>
+            <h3>TargetEngine Preferences</h3>
           </div>
           <button onClick={onClose} className="palette-close-btn">
             <X size={16} />
@@ -67,7 +67,7 @@ export default function SettingsModal({
         </div>
 
         <div className="palette-footer">
-          <span>Nexora SaaS Client v2.4</span>
+          <span>TargetEngine SaaS Client v2.4</span>
           <span>Engine: React 19 + Vite</span>
         </div>
       </div>
