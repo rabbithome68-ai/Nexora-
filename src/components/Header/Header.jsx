@@ -1,5 +1,6 @@
 import { CheckCircle2, Flame, Volume2, VolumeX, Search } from 'lucide-react';
-import { CATEGORIES } from '../constants/categories';
+import { CATEGORIES } from '../../constants/categories'; 
+import './Header.css';
 
 export default function Header({
   totalTasks,

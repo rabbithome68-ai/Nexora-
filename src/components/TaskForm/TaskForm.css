@@ -1,0 +1,104 @@
+.task-form {
+  background: var(--bg-elevated, #111827);
+  border: 1px solid var(--border-color, rgba(56, 189, 248, 0.12));
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: all 0.25s ease;
+}
+
+.task-form:focus-within {
+  border-color: rgba(56, 189, 248, 0.4);
+  box-shadow: 0 0 20px -5px rgba(56, 189, 248, 0.15);
+}
+
+.main-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  font-size: 0.98rem;
+  color: var(--text-main, #e2e8f0);
+  outline: none;
+}
+
+.main-input::placeholder {
+  color: #556987;
+}
+
+.form-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.control-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 110px;
+}
+
+.control-field label {
+  font-size: 0.7rem;
+  color: var(--text-muted, #8493a8);
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.custom-select,
+.date-input {
+  background: rgba(9, 14, 24, 0.5);
+  border: 1px solid var(--border-color, rgba(56, 189, 248, 0.12));
+  color: var(--text-main, #e2e8f0);
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  outline: none;
+  width: 100%;
+  transition: all 0.2s;
+}
+
+.custom-select:focus,
+.date-input:focus {
+  border-color: var(--accent-cyan, #38bdf8);
+}
+
+.add-task-btn {
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  color: white;
+  border: none;
+  padding: 9px 18px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+}
+
+.add-task-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.add-task-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.add-task-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}

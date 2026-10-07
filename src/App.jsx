@@ -1,15 +1,16 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import confetti from 'canvas-confetti';
-import Header from './components/Header';
-import TaskForm from './components/TaskForm';
-import Toolbar from './components/Toolbar';
-import TaskList from './components/TaskList';
-import CommandPalette from './components/CommandPalette';
-import Sidebar from './components/Sidebar';
-import KanbanView from './components/KanbanView';
-import AnalyticsView from './components/AnalyticsView';
-import MilestonesView from './components/MilestonesView';
-import SettingsModal from './components/SettingsModal';
+import Header from './components/Header/Header';
+import TaskForm from './components/TaskForm/TaskForm';
+import Toolbar from './components/Toolbar/Toolbar';
+import TaskList from './components/TaskList/TaskList';
+import CommandPalette from './components/CommandPalette/CommandPalette';
+import Sidebar from './components/Sidebar/Sidebar';
+import KanbanView from './components/KanbanView/KanbanView';
+import AnalyticsView from './components/AnalyticsView/AnalyticsView';
+import MilestonesView from './components/MilestonesView/MilestonesView';
+import SettingsModal from './components/SettingsModal/SettingsModal';
+import CalendarView from './components/CalendarView/CalendarView';
 import './App.css';
 
 const playTone = (frequency = 580, type = 'sine', enabled = true) => {
@@ -72,13 +73,10 @@ export default function App() {
     return saved ? JSON.parse(saved) : { currentStreak: 0, lastActiveDate: null };
   });
 
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [categoryFilter, setCategoryFilter] = useState('all');
-  const [sortBy, setSortBy] = useState('newest');
-
-  const [editingId, setEditingId] = useState(null);
-  const [editTitle, setEditTitle] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterStatus, setFilterStatus] = useState('all');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [sortBy, setSortBy] = useState('date-desc');
 
   const prevProgressRef = useRef(0);
 
@@ -115,26 +113,17 @@ export default function App() {
         e.preventDefault();
         setPaletteOpen((prev) => !prev);
       }
-      if (!isInputActive && e.key === '/' && !paletteOpen) {
-        e.preventDefault();
-        document.getElementById('search-input')?.focus();
-      }
-      if (!isInputActive && (e.key === 'n' || e.key === 'N') && !paletteOpen) {
-        e.preventDefault();
-        document.getElementById('task-input')?.focus();
-      }
       if (e.key === 'Escape') {
         setPaletteOpen(false);
         setSettingsOpen(false);
-        setEditingId(null);
-        if (search) setSearch('');
+        if (searchQuery) setSearchQuery('');
         document.activeElement?.blur();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [search, paletteOpen]);
+  }, [searchQuery, paletteOpen]);
 
   const recordDailyActivity = () => {
     const today = getTodayString();
@@ -155,12 +144,11 @@ export default function App() {
     }
   };
 
-  const addTask = ({ title, priority, category, dueDate }) => {
+  const addTask = ({ title, category, dueDate }) => {
     playTone(640, 'triangle', soundEnabled);
     const newTask = {
       id: crypto.randomUUID(),
       title,
-      priority,
       category,
       dueDate,
       status: 'todo',
@@ -171,7 +159,7 @@ export default function App() {
     setTasks([newTask, ...tasks]);
   };
 
-  const toggleTask = (id) => {
+  const toggleTaskStatus = (id) => {
     playTone(820, 'sine', soundEnabled);
     setTasks((prev) =>
       prev.map((t) => {
@@ -181,29 +169,11 @@ export default function App() {
           return {
             ...t,
             completed: nextComp,
-            status: nextComp ? 'done' : 'todo',
+            status: nextComp ? 'completed' : 'todo',
           };
         }
         return t;
       })
-    );
-  };
-
-  const updateTaskStatus = (id, newStatus) => {
-    playTone(720, 'sine', soundEnabled);
-    const isCompleted = newStatus === 'done';
-    if (isCompleted) recordDailyActivity();
-
-    setTasks((prev) =>
-      prev.map((t) =>
-        t.id === id
-          ? {
-              ...t,
-              status: newStatus,
-              completed: isCompleted,
-            }
-          : t
-      )
     );
   };
 
@@ -228,71 +198,6 @@ export default function App() {
     );
   };
 
-  const handleResetAll = () => {
-    if (window.confirm("Are you sure you want to erase all tasks, milestones, and streak data?")) {
-      localStorage.clear();
-      setTasks([]);
-      setMilestones([]);
-      setStreakData({ currentStreak: 0, lastActiveDate: null });
-      setSettingsOpen(false);
-    }
-  };
-
-  const startEditing = (task) => {
-    setEditingId(task.id);
-    setEditTitle(task.title);
-  };
-
-  const saveEdit = (id) => {
-    if (!editTitle.trim()) return;
-    setTasks(tasks.map((t) => (t.id === id ? { ...t, title: editTitle.trim() } : t)));
-    setEditingId(null);
-  };
-
-  const addSubtask = (taskId, subtaskTitle) => {
-    playTone(500, 'sine', soundEnabled);
-    const newSubtask = {
-      id: crypto.randomUUID(),
-      title: subtaskTitle,
-      completed: false,
-    };
-    setTasks(
-      tasks.map((t) =>
-        t.id === taskId ? { ...t, subtasks: [...(t.subtasks || []), newSubtask] } : t
-      )
-    );
-  };
-
-  const toggleSubtask = (taskId, subtaskId) => {
-    playTone(760, 'sine', soundEnabled);
-    setTasks(
-      tasks.map((t) => {
-        if (t.id !== taskId) return t;
-        const updated = (t.subtasks || []).map((s) => {
-          if (s.id === subtaskId) {
-            const nextComp = !s.completed;
-            if (nextComp) recordDailyActivity();
-            return { ...s, completed: nextComp };
-          }
-          return s;
-        });
-        return { ...t, subtasks: updated };
-      })
-    );
-  };
-
-  const deleteSubtask = (taskId, subtaskId) => {
-    setTasks(
-      tasks.map((t) => {
-        if (t.id !== taskId) return t;
-        return {
-          ...t,
-          subtasks: (t.subtasks || []).filter((s) => s.id !== subtaskId),
-        };
-      })
-    );
-  };
-
   const totalTasks = tasks.length;
   const completedTasks = tasks.filter((t) => t.completed).length;
   const progressPercent = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
@@ -314,40 +219,38 @@ export default function App() {
     return tasks
       .filter((task) => {
         const matchesStatus =
-          statusFilter === 'all' ? true : statusFilter === 'active' ? !task.completed : task.completed;
-        const matchesCategory = categoryFilter === 'all' ? true : task.category === categoryFilter;
-        const matchesSearch = task.title.toLowerCase().includes(search.toLowerCase());
+          filterStatus === 'all' ? true : filterStatus === 'active' ? !task.completed : task.completed;
+        const matchesCategory = selectedCategory === 'all' ? true : task.category === selectedCategory;
+        const matchesSearch = task.title.toLowerCase().includes(searchQuery.toLowerCase());
         return matchesStatus && matchesCategory && matchesSearch;
       })
       .sort((a, b) => {
-        if (sortBy === 'priority') {
-          const weights = { high: 3, medium: 2, low: 1 };
-          return weights[b.priority] - weights[a.priority];
+        if (sortBy === 'date-asc') {
+          return a.createdAt - b.createdAt;
         }
-        if (sortBy === 'dueDate') {
+        if (sortBy === 'deadline') {
           if (!a.dueDate) return 1;
           if (!b.dueDate) return -1;
           return new Date(a.dueDate) - new Date(b.dueDate);
         }
-        return b.createdAt - a.createdAt;
+        return b.createdAt - a.createdAt; // date-desc (newest first)
       });
-  }, [tasks, statusFilter, categoryFilter, search, sortBy]);
+  }, [tasks, filterStatus, selectedCategory, searchQuery, sortBy]);
 
   const streakActiveToday = streakData.lastActiveDate === getTodayString();
 
   return (
     <div className="nexora-wrapper">
-      <div className="nexora-layout">
+      <div className="nexora-layout" style={{ display: 'flex', height: '100vh', width: '100vw', overflow: 'hidden' }}>
         <Sidebar
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           onOpenSettings={() => setSettingsOpen(true)}
-          onOpenProfile={() => alert("Cadence Pro Pilot: Active Plan")}
+          onOpenProfile={() => alert("Pro Pilot Workspace: Active")}
         />
 
-        <main className="app-workspace">
-          <div className="workspace-content-area">
-
+        <main className="app-workspace" style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
+          <div className="workspace-content-area" style={{ maxWidth: '1200px', margin: '0 auto' }}>
 
             <Header
               totalTasks={totalTasks}
@@ -360,42 +263,33 @@ export default function App() {
               onToggleSound={() => setSoundEnabled((prev) => !prev)}
             />
 
-        {activeTab === 'tasks' && (
+            {activeTab === 'tasks' && (
               <>
                 <TaskForm onAddTask={addTask} />
                 <Toolbar
-                  search={search}
-                  setSearch={setSearch}
-                  categoryFilter={categoryFilter}
-                  setCategoryFilter={setCategoryFilter}
-                  statusFilter={statusFilter}
-                  setStatusFilter={setStatusFilter}
+                  searchQuery={searchQuery}
+                  setSearchQuery={setSearchQuery}
+                  filterStatus={filterStatus}
+                  setFilterStatus={setFilterStatus}
                   sortBy={sortBy}
                   setSortBy={setSortBy}
+                  selectedCategory={selectedCategory}
+                  setSelectedCategory={setSelectedCategory}
                 />
                 <TaskList
                   tasks={filteredTasks}
-                  onToggle={toggleTask}
-                  onDelete={deleteTask}
-                  editingId={editingId}
-                  editTitle={editTitle}
-                  setEditTitle={setEditTitle}
-                  onStartEdit={startEditing}
-                  onSaveEdit={saveEdit}
-                  onAddSubtask={addSubtask}
-                  onToggleSubtask={toggleSubtask}
-                  onDeleteSubtask={deleteSubtask}
+                  onToggleStatus={toggleTaskStatus}
+                  onDeleteTask={deleteTask}
                 />
                 
-                <footer className="footer-bar">
-                  <div className="shortcuts-legend">
-                    <span><kbd>Ctrl</kbd>+<kbd>K</kbd> Palette</span>
-                    <span><kbd>N</kbd> New</span>
-                    <span><kbd>Esc</kbd> Exit</span>
+                <footer className="footer-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '30px', paddingBottom: '20px' }}>
+                  <div className="shortcuts-legend" style={{ display: 'flex', gap: '12px', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                    <span>Ctrl+K: Search Palette</span>
+                    <span>Esc: Dismiss</span>
                   </div>
 
                   {completedTasks > 0 && (
-                    <button onClick={clearCompleted} className="clear-btn">
+                    <button onClick={clearCompleted} className="secondary-action-btn" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.2)' }}>
                       Clear Completed ({completedTasks})
                     </button>
                   )}
@@ -406,20 +300,25 @@ export default function App() {
             {activeTab === 'kanban' && (
               <KanbanView
                 tasks={tasks}
-                onUpdateTaskStatus={updateTaskStatus}
-                onToggleTask={toggleTask}
+                onToggleStatus={toggleTaskStatus}
+                onDeleteTask={deleteTask}
               />
             )}
+
             {activeTab === 'milestones' && (
               <MilestonesView
                 milestones={milestones}
                 onAddMilestone={addMilestone}
                 onToggleMilestone={toggleMilestone}
-                tasks={tasks}
               />
             )}
+
+            {activeTab === 'calendar' && (
+              <CalendarView tasks={tasks} />
+            )}
+
             {activeTab === 'analytics' && (
-              <AnalyticsView tasks={tasks} streak={streakData.currentStreak} />
+              <AnalyticsView tasks={tasks} />
             )}
           </div>
         </main>
@@ -428,19 +327,17 @@ export default function App() {
       <CommandPalette
         isOpen={paletteOpen}
         onClose={() => setPaletteOpen(false)}
-        search={search}
-        setSearch={setSearch}
-        filteredTasks={filteredTasks}
-        onToggleTask={toggleTask}
-        onSelectCategory={(catId) => setCategoryFilter(catId)}
+        tasks={tasks}
+        onSelectTask={(task) => {
+          toggleTaskStatus(task.id);
+        }}
       />
+
       <SettingsModal
         isOpen={settingsOpen}
         onClose={() => setSettingsOpen(false)}
-        tasks={tasks}
         soundEnabled={soundEnabled}
         onToggleSound={() => setSoundEnabled((prev) => !prev)}
-        onResetAll={handleResetAll}
       />
     </div>
   );
