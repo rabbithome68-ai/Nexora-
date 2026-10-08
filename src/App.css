@@ -1,13 +1,11 @@
-
-
 :root {
-  --bg-main: #090e18;
-  --bg-elevated: #111827;
-  --border-color: rgba(56, 189, 248, 0.12);
-  --text-main: #e2e8f0;
-  --text-muted: #8493a8;
-  --accent-cyan: #38bdf8;
-  --accent-indigo: #818cf8;
+  --bg-main: #0b0914;
+  --bg-elevated: #161129;
+  --border-color: rgba(167, 139, 250, 0.18);
+  --text-main: #f3e8ff;
+  --text-muted: #9ca3af;
+  --accent-cyan: #c084fc;
+  --accent-indigo: #a855f7;
 }
 
 * {
@@ -23,7 +21,7 @@ body {
   overflow-x: hidden;
 }
 
-/* Custom Scrollbar for entire App */
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -34,10 +32,56 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(167, 139, 250, 0.15);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(56, 189, 248, 0.3);
+  background: rgba(167, 139, 250, 0.4);
+}
+
+/* --- Global Entry Animations --- */
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Utility classes for smooth component entrances */
+.animate-fade-in {
+  animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-up {
+  animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

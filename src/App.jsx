@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import Header from './components/Header/Header';
+import PomodoroTimer from './components/PomodoroTimer/PomodoroTimer';
 import TaskForm from './components/TaskForm/TaskForm';
 import Toolbar from './components/Toolbar/Toolbar';
 import TaskList from './components/TaskList/TaskList';
@@ -208,7 +209,7 @@ export default function App() {
         particleCount: 80,
         spread: 70,
         origin: { y: 0.6 },
-        colors: ['#38bdf8', '#818cf8', '#a855f7', '#34d399'],
+        colors: ['#c084fc', '#a855f7', '#f3e8ff', '#34d399'],
       });
       playTone(950, 'triangle', soundEnabled);
     }
@@ -233,7 +234,7 @@ export default function App() {
           if (!b.dueDate) return -1;
           return new Date(a.dueDate) - new Date(b.dueDate);
         }
-        return b.createdAt - a.createdAt; // date-desc (newest first)
+        return b.createdAt - a.createdAt;
       });
   }, [tasks, filterStatus, selectedCategory, searchQuery, sortBy]);
 
@@ -264,7 +265,11 @@ export default function App() {
             />
 
             {activeTab === 'tasks' && (
-              <>
+              <div className="animate-slide-up">
+                
+                {/* Pomodoro Timer bilkul sahi jagah par add ho gaya hai */}
+                <PomodoroTimer />
+
                 <TaskForm onAddTask={addTask} />
                 <Toolbar
                   searchQuery={searchQuery}
@@ -294,31 +299,39 @@ export default function App() {
                     </button>
                   )}
                 </footer>
-              </>
+              </div>
             )}
             
             {activeTab === 'kanban' && (
-              <KanbanView
-                tasks={tasks}
-                onToggleStatus={toggleTaskStatus}
-                onDeleteTask={deleteTask}
-              />
+              <div className="animate-slide-up">
+                <KanbanView
+                  tasks={tasks}
+                  onToggleStatus={toggleTaskStatus}
+                  onDeleteTask={deleteTask}
+                />
+              </div>
             )}
 
             {activeTab === 'milestones' && (
-              <MilestonesView
-                milestones={milestones}
-                onAddMilestone={addMilestone}
-                onToggleMilestone={toggleMilestone}
-              />
+              <div className="animate-slide-up">
+                <MilestonesView
+                  milestones={milestones}
+                  onAddMilestone={addMilestone}
+                  onToggleMilestone={toggleMilestone}
+                />
+              </div>
             )}
 
             {activeTab === 'calendar' && (
-              <CalendarView tasks={tasks} />
+              <div className="animate-slide-up">
+                <CalendarView tasks={tasks} />
+              </div>
             )}
 
             {activeTab === 'analytics' && (
-              <AnalyticsView tasks={tasks} />
+              <div className="animate-slide-up">
+                <AnalyticsView tasks={tasks} />
+              </div>
             )}
           </div>
         </main>
